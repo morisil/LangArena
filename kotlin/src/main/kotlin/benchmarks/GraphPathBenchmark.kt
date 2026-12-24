@@ -10,14 +10,17 @@ abstract class GraphPathBenchmark : Benchmark() {
         val jumps: Int = 3,
         val jumpLen: Int = 100,
     ) {
-        val adj = Array(vertices) { mutableListOf<Int>() }
+        private val edges = Array(vertices) { mutableListOf<Int>() }
+
+        lateinit var adj: Array<IntArray>
+            private set
 
         fun addEdge(
             u: Int,
             v: Int,
         ) {
-            adj[u].add(v)
-            adj[v].add(u)
+            edges[u].add(v)
+            edges[v].add(u)
         }
 
         fun generateRandom() {
@@ -36,6 +39,8 @@ abstract class GraphPathBenchmark : Benchmark() {
                     }
                 }
             }
+
+            adj = Array(vertices) { edges[it].toIntArray() }
         }
     }
 

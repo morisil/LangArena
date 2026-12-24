@@ -81,31 +81,28 @@ class BWTEncode : Benchmark() {
                 rank[idx] = currentRank
             }
 
+            require(n <= POSITION_MASK + 1) { "input too large: $n" }
+            val keys = LongArray(n)
+            val previous = IntArray(n)
+            val newRank = IntArray(n)
             var k = 1
             while (k < n) {
-                val pairs = Array(n) { Pair(rank[it], rank[(it + k) % n]) }
-
-                val saArray = Array(n) { sa[it] }
-                saArray.sortWith { a, b ->
-                    val pa = pairs[a]
-                    val pb = pairs[b]
-                    if (pa.first != pb.first) {
-                        pa.first.compareTo(pb.first)
-                    } else {
-                        pa.second.compareTo(pb.second)
-                    }
-                }
-
                 for (i in 0 until n) {
-                    sa[i] = saArray[i]
+                    val idx = sa[i]
+                    keys[i] = (rank[idx].toLong() shl 42) or
+                        (rank[(idx + k) % n].toLong() shl 21) or
+                        i.toLong()
+                }
+                keys.sort()
+
+                sa.copyInto(previous)
+                for (i in 0 until n) {
+                    sa[i] = previous[(keys[i] and POSITION_MASK).toInt()]
                 }
 
-                val newRank = IntArray(n)
                 newRank[sa[0]] = 0
                 for (i in 1 until n) {
-                    val prevPair = pairs[sa[i - 1]]
-                    val currPair = pairs[sa[i]]
-                    val same = prevPair.first == currPair.first && prevPair.second == currPair.second
+                    val same = keys[i - 1] ushr 21 == keys[i] ushr 21
                     newRank[sa[i]] = newRank[sa[i - 1]] + if (same) 0 else 1
                 }
 
@@ -130,10 +127,9 @@ class BWTEncode : Benchmark() {
         return BWTResult(transformed, originalIdx)
     }
 
-    private data class Pair(
-        val first: Int,
-        val second: Int,
-    )
+    private companion object {
+        const val POSITION_MASK = (1L shl 21) - 1
+    }
 }
 
 class BWTDecode : Benchmark() {

@@ -811,9 +811,9 @@ class LZWDecode : Benchmark() {
             return byteArrayOf()
         }
 
-        val dict = ArrayList<String>(4096)
+        val dict = ArrayList<ByteArray>(4096)
         for (i in 0 until 256) {
-            dict.add(String(byteArrayOf(i.toByte()), Charsets.ISO_8859_1))
+            dict.add(byteArrayOf(i.toByte()))
         }
 
         val result = ByteArrayOutputStream(encoded.data.size * 2)
@@ -825,8 +825,8 @@ class LZWDecode : Benchmark() {
         var oldCode = (high shl 8) or low
         pos += 2
 
-        var oldStr = dict[oldCode]
-        result.write(oldStr.toByteArray(Charsets.ISO_8859_1))
+        var oldEntry = dict[oldCode]
+        result.write(oldEntry)
         var nextCode = 256
 
         while (pos < data.size) {
@@ -835,20 +835,20 @@ class LZWDecode : Benchmark() {
             val newCode = (high shl 8) or low
             pos += 2
 
-            val newStr =
+            val newEntry =
                 if (newCode < dict.size) {
                     dict[newCode]
                 } else if (newCode == nextCode) {
-                    oldStr + oldStr.substring(0, 1)
+                    oldEntry + oldEntry[0]
                 } else {
                     return byteArrayOf()
                 }
 
-            result.write(newStr.toByteArray(Charsets.ISO_8859_1))
+            result.write(newEntry)
 
-            dict.add(oldStr + newStr.substring(0, 1))
+            dict.add(oldEntry + newEntry[0])
             nextCode++
-            oldStr = newStr
+            oldEntry = newEntry
         }
 
         return result.toByteArray()

@@ -2,8 +2,7 @@ package benchmarks
 
 import Benchmark
 import Helper
-import com.opencsv.CSVReader
-import java.io.StringReader
+import de.siegmar.fastcsv.reader.CsvReader
 import java.util.Locale
 
 class CsvParse : Benchmark() {
@@ -62,15 +61,11 @@ class CsvParse : Benchmark() {
     private fun parsePoints(csvData: String): List<Point> {
         val points = mutableListOf<Point>()
 
-        CSVReader(StringReader(csvData)).use { reader ->
-            var record: Array<String>? = reader.readNext()
-            while (record != null) {
-                val x = record[1].toDouble()
-                val z = record[3].toDouble()
-                val y = record[5].toDouble()
-                points.add(Point(x, y, z))
-                record = reader.readNext()
-            }
+        for (record in CsvReader.builder().ofCsvRecord(csvData)) {
+            val x = record.getField(1).toDouble()
+            val z = record.getField(3).toDouble()
+            val y = record.getField(5).toDouble()
+            points.add(Point(x, y, z))
         }
 
         return points

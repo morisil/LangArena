@@ -11,7 +11,7 @@ dependencies {
 
     implementation("org.jetbrains.kotlin:kotlin-stdlib")
     implementation("org.jetbrains.kotlin:kotlin-reflect")
-    implementation("com.opencsv:opencsv:5.12.0")
+    implementation("de.siegmar:fastcsv:4.4.1")
 
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
     implementation("org.json:json:20260814")

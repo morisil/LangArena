@@ -31,16 +31,32 @@ abstract class MatmulBase(
         return a
     }
 
-    protected fun transpose(b: Array<DoubleArray>): Array<DoubleArray> {
-        val n = b.size
-        val bT = Array(n) { DoubleArray(n) }
-
-        for (i in 0 until n) {
-            for (j in 0 until n) {
-                bT[j][i] = b[i][j]
-            }
+    /**
+     * Computes row [i] of the product as the sum of the rows of [b], each times an element of `a[i]`.
+     * Every element is summed in the same order as in a dot product, so the result is the same to the last bit,
+     * but the additions of the inner loop don't depend on each other, so it can be vectorized.
+     */
+    private fun multiplyRow(
+        i: Int,
+        a: Array<DoubleArray>,
+        b: Array<DoubleArray>,
+        c: Array<DoubleArray>,
+    ) {
+        val ai = a[i]
+        val ci = c[i]
+        for (k in ai.indices) {
+            addScaled(ci, ai[k], b[k])
         }
-        return bT
+    }
+
+    private fun addScaled(
+        target: DoubleArray,
+        factor: Double,
+        row: DoubleArray,
+    ) {
+        for (j in target.indices) {
+            target[j] += factor * row[j]
+        }
     }
 
     protected fun matmulSequential(
@@ -48,22 +64,8 @@ abstract class MatmulBase(
         b: Array<DoubleArray>,
     ): Array<DoubleArray> {
         val n = a.size
-        val bT = transpose(b)
         val c = Array(n) { DoubleArray(n) }
-
-        for (i in 0 until n) {
-            val ai = a[i]
-            val ci = c[i]
-            for (j in 0 until n) {
-                val bTj = bT[j]
-                var sum = 0.0
-
-                for (k in 0 until n) {
-                    sum += ai[k] * bTj[k]
-                }
-                ci[j] = sum
-            }
-        }
+        for (i in 0 until n) multiplyRow(i, a, b, c)
         return c
     }
 
@@ -87,23 +89,8 @@ abstract class MatmulBase(
         b: Array<DoubleArray>,
     ): Array<DoubleArray> {
         val n = a.size
-        val bT = transpose(b)
         val c = Array(n) { DoubleArray(n) }
-        forEachRowInParallel(n) { i ->
-            val ai = a[i]
-            val ci = c[i]
-
-            for (j in 0 until n) {
-                var sum = 0.0
-                val bTj = bT[j]
-
-                for (k in 0 until n) {
-                    sum += ai[k] * bTj[k]
-                }
-
-                ci[j] = sum
-            }
-        }
+        forEachRowInParallel(n) { i -> multiplyRow(i, a, b, c) }
         return c
     }
 
